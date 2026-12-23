@@ -38,3 +38,4 @@ frontend/.env.*
 # Runtime-generated files (URLs, logs, process state)
 runtime/
 /ticketrouter/
+/ticketrouter/
