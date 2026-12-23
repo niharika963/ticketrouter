@@ -39,3 +39,7 @@ frontend/.env.*
 runtime/
 /ticketrouter/
 /ticketrouter/
+/ticketrouter/
+
+# Model release archives
+release/

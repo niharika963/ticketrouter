@@ -340,3 +340,15 @@ def report_queues():
         "queue_count": len(results),
         "queues": results,
     }
+
+
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+
+app.mount(
+    "/dashboard",
+    StaticFiles(directory=str(FRONTEND_DIR), html=True),
+    name="dashboard"
+)
