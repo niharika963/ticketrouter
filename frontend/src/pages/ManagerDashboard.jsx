@@ -23,17 +23,14 @@ import {
   getTickets,
 } from "../services/api";
 
-const formatDate = (value) => {
-  if (!value) return "—";
-  return new Date(value.replace(" ", "T") + "Z").toLocaleString();
-};
-
 function MetricCard({ title, value, subtitle, icon: Icon }) {
   return (
     <div className="metric-card">
       <div className="metric-top">
         <span>{title}</span>
-        <div className="metric-icon"><Icon size={19} /></div>
+        <div className="metric-icon">
+          <Icon size={19} />
+        </div>
       </div>
       <strong className="metric-value">{value ?? 0}</strong>
       <span className="metric-subtitle">{subtitle}</span>
@@ -52,26 +49,40 @@ export default function ManagerDashboard() {
     setLoading(true);
     setError("");
 
-    try {
-      const [summaryData, queueData, ticketData] = await Promise.all([
-        getDashboardSummary(),
-        getQueueReport(),
-        getTickets({ limit: 8 }),
-      ]);
+    const results = await Promise.allSettled([
+      getDashboardSummary(),
+      getQueueReport(),
+      getTickets({ limit: 8 }),
+    ]);
 
-      setSummary(summaryData);
-      setQueues(queueData.queues || []);
-      setTickets(ticketData.tickets || []);
-    } catch (err) {
-      console.error("Dashboard loading error:", err);
-      setError(
-        err.response?.data?.detail ||
-        err.message ||
-        "Unable to connect to TicketRouter API."
-      );
-    } finally {
-      setLoading(false);
+    const errors = [];
+
+    if (results[0].status === "fulfilled") {
+      const data = results[0].value;
+      setSummary(data?.summary ? data : { summary: data || {} });
+    } else {
+      console.error("Summary API error:", results[0].reason);
+      errors.push("Dashboard summary could not be loaded.");
     }
+
+    if (results[1].status === "fulfilled") {
+      const data = results[1].value;
+      setQueues(Array.isArray(data?.queues) ? data.queues : []);
+    } else {
+      console.error("Queue API error:", results[1].reason);
+      errors.push("Queue report could not be loaded.");
+    }
+
+    if (results[2].status === "fulfilled") {
+      const data = results[2].value;
+      setTickets(Array.isArray(data?.tickets) ? data.tickets : []);
+    } else {
+      console.error("Tickets API error:", results[2].reason);
+      errors.push("Recent tickets could not be loaded.");
+    }
+
+    setError(errors.join(" "));
+    setLoading(false);
   }
 
   useEffect(() => {
@@ -82,7 +93,6 @@ export default function ManagerDashboard() {
 
   return (
     <div className="dashboard">
-
       <div className="dashboard-heading">
         <div>
           <span className="eyebrow">OPERATIONS OVERVIEW</span>
@@ -90,8 +100,12 @@ export default function ManagerDashboard() {
           <p>Monitor ticket volumes, routing and support team activity.</p>
         </div>
 
-        <button className="refresh-button" onClick={loadDashboard}>
-          <RefreshCw size={15} />
+        <button
+          className="refresh-button"
+          onClick={loadDashboard}
+          disabled={loading}
+        >
+          <RefreshCw size={15} className={loading ? "spin" : ""} />
           Refresh
         </button>
       </div>
@@ -100,7 +114,9 @@ export default function ManagerDashboard() {
         <div className="dashboard-error">
           <AlertTriangle size={18} />
           <span>{error}</span>
-          <button onClick={loadDashboard}>Retry</button>
+          <button onClick={loadDashboard} disabled={loading}>
+            Retry
+          </button>
         </div>
       )}
 
@@ -145,7 +161,6 @@ export default function ManagerDashboard() {
           </div>
 
           <div className="dashboard-grid">
-
             <section className="content-card queue-card">
               <div className="card-heading">
                 <div>
@@ -156,7 +171,9 @@ export default function ManagerDashboard() {
               </div>
 
               {queues.length === 0 ? (
-                <div className="empty-state">No ticket data available.</div>
+                <div className="empty-state">
+                  No ticket data available.
+                </div>
               ) : (
                 <div className="chart-container">
                   <ResponsiveContainer width="100%" height={270}>
@@ -165,7 +182,10 @@ export default function ManagerDashboard() {
                       layout="vertical"
                       margin={{ left: 20, right: 20 }}
                     >
-                      <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        horizontal={false}
+                      />
                       <XAxis type="number" allowDecimals={false} />
                       <YAxis
                         type="category"
@@ -194,26 +214,33 @@ export default function ManagerDashboard() {
                 </div>
               </div>
 
-              {queues.map((queue) => (
-                <div className="queue-row" key={queue.queue}>
+              {queues.map((queue, index) => (
+                <div
+                  className="queue-row"
+                  key={queue.queue || index}
+                >
                   <div className="queue-row-top">
-                    <strong>{queue.queue}</strong>
-                    <span>{queue.total_tickets} tickets</span>
+                    <strong>{queue.queue || "Unassigned"}</strong>
+                    <span>{queue.total_tickets ?? 0} tickets</span>
                   </div>
+
                   <div className="queue-progress">
                     <div
                       style={{
                         width: `${
                           stats.total_tickets
-                            ? (queue.total_tickets / stats.total_tickets) * 100
+                            ? ((queue.total_tickets || 0) /
+                                stats.total_tickets) *
+                              100
                             : 0
                         }%`,
                       }}
                     />
                   </div>
+
                   <div className="queue-meta">
-                    <span>Open: {queue.open_tickets}</span>
-                    <span>Resolved: {queue.resolved}</span>
+                    <span>Open: {queue.open_tickets ?? 0}</span>
+                    <span>Resolved: {queue.resolved ?? 0}</span>
                   </div>
                 </div>
               ))}
@@ -230,7 +257,9 @@ export default function ManagerDashboard() {
                 <h3>Recent Tickets</h3>
                 <p>Latest customer support requests</p>
               </div>
-              <span className="card-tag">{tickets.length} displayed</span>
+              <span className="card-tag">
+                {tickets.length} displayed
+              </span>
             </div>
 
             <div className="table-scroll">
@@ -245,25 +274,38 @@ export default function ManagerDashboard() {
                     <th>AI Confidence</th>
                   </tr>
                 </thead>
+
                 <tbody>
                   {tickets.map((ticket) => (
                     <tr key={ticket.id}>
-                      <td className="ticket-number">{ticket.ticket_number}</td>
+                      <td className="ticket-number">
+                        {ticket.ticket_number || "—"}
+                      </td>
                       <td>
-                        <strong>{ticket.subject}</strong>
+                        <strong>{ticket.subject || "—"}</strong>
                         <span className="table-secondary">
-                          {ticket.customer_name}
+                          {ticket.customer_name || "—"}
                         </span>
                       </td>
                       <td>{ticket.assigned_queue || "Unassigned"}</td>
                       <td>
-                        <span className={`priority priority-${ticket.priority.toLowerCase()}`}>
-                          {ticket.priority}
+                        <span
+                          className={`priority priority-${(
+                            ticket.priority || "medium"
+                          ).toLowerCase()}`}
+                        >
+                          {ticket.priority || "Medium"}
                         </span>
                       </td>
                       <td>
-                        <span className={`ticket-status status-${ticket.status.toLowerCase().replace(" ", "-")}`}>
-                          {ticket.status}
+                        <span
+                          className={`ticket-status status-${(
+                            ticket.status || "open"
+                          )
+                            .toLowerCase()
+                            .replaceAll(" ", "-")}`}
+                        >
+                          {ticket.status || "Open"}
                         </span>
                       </td>
                       <td>
@@ -277,7 +319,9 @@ export default function ManagerDashboard() {
               </table>
 
               {tickets.length === 0 && (
-                <div className="empty-state">No tickets submitted yet.</div>
+                <div className="empty-state">
+                  No tickets submitted yet.
+                </div>
               )}
             </div>
           </section>
