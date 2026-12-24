@@ -3,56 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TicketRouter AI</title>
-    <link rel="stylesheet" href="style.css">
+    <title>TicketRouter AI Dashboard</title>
 </head>
 <body>
-
-<header>
-    <h1>TicketRouter AI</h1>
-    <p>Intelligent Customer Support Routing System</p>
-</header>
-
-<main>
-    <section class="panel">
-        <h2>Create Support Ticket</h2>
-
-        <form id="ticketForm">
-            <label>Customer Name</label>
-            <input id="customer_name" required>
-
-            <label>Email Address</label>
-            <input id="customer_email" type="email" required>
-
-            <label>Subject</label>
-            <input id="subject" required>
-
-            <label>Description</label>
-            <textarea id="description" rows="5" required></textarea>
-
-            <label>Priority</label>
-            <select id="priority">
-                <option>Low</option>
-                <option selected>Medium</option>
-                <option>High</option>
-            </select>
-
-            <button type="submit">Submit & Predict</button>
-        </form>
-    </section>
-
-    <section class="panel">
-        <h2>AI Prediction Result</h2>
-        <div id="result">Submit a ticket to view its prediction.</div>
-    </section>
-
-    <section class="panel">
-        <h2>Ticket Dashboard</h2>
-        <button id="refresh">Refresh Tickets</button>
-        <div id="tickets"></div>
-    </section>
-</main>
-
-<script type="module" src="./app.js"></script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>
